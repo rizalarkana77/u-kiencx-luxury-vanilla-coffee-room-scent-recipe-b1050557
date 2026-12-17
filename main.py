@@ -7,15 +7,13 @@ recipe is a water-based simmer scent only: nothing is applied to
 skin and no flammable solvent is used.
 
 The entry gate accepts 1-800 characters, so the text is kept as one
-constant and validated before it is printed and written to
-/output/entry.txt. A future edit that breaks the length invariant
-fails loudly instead of silently producing a malformed entry.
+constant and printed exactly, then written to entry.txt in
+MAKEFUN_OUTPUT_DIR when that environment variable is set, otherwise
+to /output/entry.txt when /output exists.
 """
 
+import os
 from pathlib import Path
-
-MAX_ENTRY_LENGTH = 800
-OUTPUT_PATH = Path("/output/entry.txt")
 
 ENTRY = """Velvet Espresso Vanilla — Room Scent
 You need: 500 ml water, 3 tbsp coarsely ground coffee, 1 vanilla pod split lengthwise, seeds scraped in (or 2 tsp vanilla sugar), 1 tsp cocoa powder, 1 tsp dark brown sugar, a 2-cm strip of orange peel, and a pinch of salt. Halve everything for a small room.
@@ -29,11 +27,18 @@ def validate(entry: str) -> str:
     """Return ``entry`` unchanged if it satisfies the gate rules."""
     if not entry.strip():
         raise ValueError("entry must not be empty")
-    if not 1 <= len(entry) <= MAX_ENTRY_LENGTH:
-        raise ValueError(
-            f"entry is {len(entry)} chars; gate is 1-{MAX_ENTRY_LENGTH}"
-        )
-    for required in ("500 ml water", "vanilla", "coffee", "Room scent only"):
+    if not 1 <= len(entry) <= 800:
+        raise ValueError(f"entry is {len(entry)} chars; gate is 1-800")
+    for required in (
+        "500 ml water",
+        "3 tbsp coarsely ground coffee",
+        "1 vanilla pod",
+        "1 tsp cocoa powder",
+        "orange peel",
+        "simmer on the lowest setting for 20 minutes",
+        "leave uncovered for 30 minutes",
+        "Room scent only: do not drink or apply to skin.",
+    ):
         if required not in entry:
             raise ValueError(f"entry is missing required detail: {required}")
     return entry
@@ -42,8 +47,15 @@ def validate(entry: str) -> str:
 def main() -> None:
     entry = validate(ENTRY)
     print(entry)
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_text(entry + "\n", encoding="utf-8")
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if output_dir:
+        target = Path(output_dir)
+    elif Path("/output").exists():
+        target = Path("/output")
+    else:
+        return
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "entry.txt").write_text(ENTRY + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

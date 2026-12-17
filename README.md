@@ -40,4 +40,5 @@ python3 main.py
 ```
 
 Prints the recipe (766 characters, inside the 1–800 character gate)
-and writes it to `/output/entry.txt`. No dependencies.
+and writes it to `/output/entry.txt` (or `$MAKEFUN_OUTPUT_DIR/entry.txt`
+when that variable is set). No dependencies.
